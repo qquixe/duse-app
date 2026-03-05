@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DÜŞÉ | Zihnini Bırak, Rüyana Düş</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07080f;
+      --bg2: #0d0f1a;
+      --accent: #b8a9c9;
+      --accent-dim: rgba(184,169,201,0.15);
+      --accent-glow: rgba(184,169,201,0.35);
+      --text: #e4dff0;
+      --text-dim: rgba(228,223,240,0.45);
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── Custom Cursor ── */
+    #cursor {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%,-50%);
+      transition: transform 0.1s, opacity 0.3s;
+      mix-blend-mode: screen;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 32px; height: 32px;
+      border: 1px solid rgba(184,169,201,0.4);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%,-50%);
+      transition: transform 0.18s ease, width 0.25s, height 0.25s, opacity 0.3s;
+    }
+    body:hover #cursor { opacity: 1; }
+
+    /* ── Star Canvas ── */
+    #stars-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── Dot Navigation ── */
+    #dot-nav {
+      position: fixed;
+      right: 28px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: rgba(184,169,201,0.25);
+      cursor: pointer;
+      transition: background 0.3s, transform 0.3s;
+      position: relative;
+    }
+    .dot::after {
+      content: attr(data-label);
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--sans);
+      font-size: 0.68rem;
+      color: var(--accent);
+      opacity: 0;
+      white-space: nowrap;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: opacity 0.2s;
+    }
+    .dot:hover::after { opacity: 1; }
+    .dot.active {
+      background: var(--accent);
+      transform: scale(1.5);
+    }
+
+    /* ── Sections ── */
+    section {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ────────────────────────────────── HERO */
+    #hero {
+      flex-direction: column;
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .hero-eyebrow {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0;
+      animation: fadeUp 1s 0.4s forwards;
+    }
+    .hero-title {
+      font-family: var(--serif);
+      font-size: clamp(3.2rem, 8vw, 7rem);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      margin: 18px 0 20px;
+      opacity: 0;
+      animation: fadeUp 1.1s 0.7s forwards;
+      background: linear-gradient(160deg, #e4dff0 30%, #b8a9c9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-sub {
+      font-size: 0.95rem;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      opacity: 0;
+      animation: fadeUp 1s 1s forwards;
+      margin-bottom: 48px;
+    }
+    .cta-btn {
+      display: inline-block;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid rgba(184,169,201,0.35);
+      padding: 14px 36px;
+      border-radius: 40px;
+      opacity: 0;
+      animation: fadeUp 1s 1.3s forwards;
+      transition: background 0.4s, border-color 0.4s, box-shadow 0.4s;
+      cursor: none;
+    }
+    .cta-btn:hover {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      box-shadow: 0 0 28px var(--accent-glow);
+    }
+
+    /* ────────────────────────────────── BREATHE */
+    #breathe {
+      flex-direction: column;
+      text-align: center;
+      gap: 0;
+    }
+    .breathe-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+    }
+    .breathe-ring-wrap {
+      position: relative;
+      width: 220px;
+      height: 220px;
+    }
+    .breathe-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(184,169,201,0.2);
+      animation: breatheScale 19s ease-in-out infinite;
+    }
+    .breathe-ring:nth-child(2) {
+      inset: -18px;
+      border-color: rgba(184,169,201,0.08);
+      animation-delay: 0.4s;
+    }
+    .breathe-ring:nth-child(3) {
+      inset: -36px;
+      border-color: rgba(184,169,201,0.04);
+      animation-delay: 0.8s;
+    }
+    .breathe-core {
+      position: absolute;
+      inset: 30px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(184,169,201,0.22) 0%, transparent 70%);
+      box-shadow: 0 0 60px rgba(184,169,201,0.2);
+      animation: breatheGlow 19s ease-in-out infinite;
+    }
+    @keyframes breatheScale {
+      0%,100%  { transform: scale(1);   opacity: 0.6; }
+      21%      { transform: scale(1.3); opacity: 1;   }
+      58%      { transform: scale(1.3); opacity: 1;   }
+      100%     { transform: scale(1);   opacity: 0.6; }
+    }
+    @keyframes breatheGlow {
+      0%,100%  { box-shadow: 0 0 30px rgba(184,169,201,0.1); }
+      21%      { box-shadow: 0 0 80px rgba(184,169,201,0.35); }
+      58%      { box-shadow: 0 0 80px rgba(184,169,201,0.35); }
+    }
+    .breathe-label {
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      min-height: 2rem;
+      transition: opacity 0.5s;
+    }
+    .breathe-eyebrow {
+      font-size: 0.7rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: -20px;
+    }
+    .breathe-note {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      line-height: 1.7;
+      max-width: 360px;
+      text-align: center;
+    }
+
+    /* ────────────────────────────────── SELECTION */
+    #selection {
+      flex-direction: column;
+      padding: 80px 40px;
+      gap: 60px;
+    }
+    .section-heading {
+      text-align: center;
+    }
+    .section-eyebrow {
+      font-size: 0.7rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.7;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 5vw, 3.6rem);
+      font-weight: 300;
+      font-style: italic;
+      background: linear-gradient(160deg, var(--text) 40%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .dream-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      max-width: 900px;
+      width: 100%;
+    }
+    .dream-card {
+      border: 1px solid rgba(184,169,201,0.12);
+      border-radius: 20px;
+      padding: 36px 28px 32px;
+      background: rgba(184,169,201,0.03);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.4s, transform 0.3s, box-shadow 0.4s;
+      cursor: none;
+      position: relative;
+      overflow: hidden;
+    }
+    .dream-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(184,169,201,0.08) 0%, transparent 65%);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .dream-card:hover::before { opacity: 1; }
+    .dream-card:hover {
+      border-color: rgba(184,169,201,0.35);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 30px rgba(184,169,201,0.08);
+    }
+    .dream-freq {
+      font-family: var(--serif);
+      font-size: 2.2rem;
+      font-style: italic;
+      font-weight: 300;
+      color: var(--accent);
+      opacity: 0.5;
+      margin-bottom: 16px;
+      display: block;
+    }
+    .dream-card h3 {
+      font-family: var(--serif);
+      font-size: 1.35rem;
+      font-weight: 400;
+      margin-bottom: 10px;
+    }
+    .dream-card p {
+      font-size: 0.83rem;
+      color: var(--text-dim);
+      line-height: 1.7;
+    }
+    .dream-tag {
+      display: inline-block;
+      margin-top: 18px;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.5;
+      border: 1px solid rgba(184,169,201,0.15);
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    /* ────────────────────────────────── GUIDE */
+    #guide {
+      flex-direction: column;
+      padding: 80px 40px;
+      gap: 60px;
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      max-width: 800px;
+      width: 100%;
+    }
+    .guide-card {
+      border: 1px solid rgba(184,169,201,0.1);
+      border-radius: 16px;
+      padding: 30px 26px;
+      background: rgba(13,15,26,0.6);
+      transition: border-color 0.4s, transform 0.3s;
+      cursor: none;
+    }
+    .guide-card:hover { border-color: rgba(184,169,201,0.28); }
+    .guide-icon {
+      font-size: 1.4rem;
+      margin-bottom: 14px;
+      display: block;
+    }
+    .guide-card h4 {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+    .guide-card p {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      line-height: 1.75;
+    }
+    .guide-detail {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(184,169,201,0.08);
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      line-height: 1.75;
+    }
+    .guide-card:hover .guide-detail { display: block; }
+
+    /* ────────────────────────────────── SLEEP SCORE (sürpriz bölüm) */
+    #score {
+      flex-direction: column;
+      padding: 80px 40px;
+      gap: 50px;
+    }
+    .score-wrap {
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+    }
+    .score-desc {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      line-height: 1.8;
+      margin-bottom: 36px;
+    }
+    .score-questions { display: flex; flex-direction: column; gap: 16px; }
+    .score-q {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      gap: 20px;
+    }
+    .score-q span:first-child { text-align: left; flex: 1; }
+    .score-opts {
+      display: flex;
+      gap: 8px;
+    }
+    .score-opt {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(184,169,201,0.2);
+      background: none;
+      color: var(--text-dim);
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      cursor: none;
+      transition: 0.3s;
+    }
+    .score-opt:hover, .score-opt.selected {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .score-submit {
+      margin-top: 28px;
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text);
+      background: none;
+      border: 1px solid rgba(184,169,201,0.3);
+      padding: 12px 30px;
+      border-radius: 30px;
+      cursor: none;
+      transition: 0.4s;
+    }
+    .score-submit:hover {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+    .score-result {
+      display: none;
+      margin-top: 30px;
+      padding: 24px 28px;
+      border: 1px solid rgba(184,169,201,0.2);
+      border-radius: 14px;
+      background: rgba(184,169,201,0.04);
+    }
+    .score-result .score-val {
+      font-family: var(--serif);
+      font-size: 3.5rem;
+      font-style: italic;
+      color: var(--accent);
+    }
+    .score-result .score-msg {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      margin-top: 8px;
+      line-height: 1.7;
+    }
+
+    /* ────────────────────────────────── CONTACT */
+    #contact {
+      flex-direction: column;
+      padding: 80px 40px;
+      gap: 50px;
+    }
+    .contact-form {
+      max-width: 460px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .form-field label {
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .form-field input,
+    .form-field textarea {
+      background: rgba(184,169,201,0.04);
+      border: 1px solid rgba(184,169,201,0.12);
+      border-radius: 10px;
+      padding: 12px 16px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      font-weight: 300;
+      transition: border-color 0.3s, background 0.3s;
+      outline: none;
+      resize: none;
+    }
+    .form-field input:focus,
+    .form-field textarea:focus {
+      border-color: rgba(184,169,201,0.4);
+      background: rgba(184,169,201,0.07);
+    }
+    .form-submit {
+      margin-top: 8px;
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text);
+      background: none;
+      border: 1px solid rgba(184,169,201,0.3);
+      padding: 14px 0;
+      border-radius: 40px;
+      cursor: none;
+      transition: 0.4s;
+    }
+    .form-submit:hover {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      box-shadow: 0 0 28px var(--accent-glow);
+    }
+    .form-thanks {
+      display: none;
+      text-align: center;
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-style: italic;
+      color: var(--accent);
+      padding: 30px 0;
+    }
+
+    /* ────────────────────────────────── FOOTER */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 40px 20px;
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.15em;
+      border-top: 1px solid rgba(184,169,201,0.06);
+    }
+
+    /* ────────────────────────────────── DIVIDER */
+    .divider {
+      width: 1px;
+      height: 80px;
+      background: linear-gradient(to bottom, transparent, rgba(184,169,201,0.2), transparent);
+      margin: 0 auto;
+    }
+
+    /* ────────────────────────────────── ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ────────────────────────────────── RESPONSIVE */
+    @media (max-width: 700px) {
+      .dream-grid { grid-template-columns: 1fr; }
+      .guide-grid  { grid-template-columns: 1fr; }
+      #dot-nav { display: none; }
+    }
+    @media (max-width: 500px) {
+      .hero-title { font-size: 3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- Stars -->
+<canvas id="stars-canvas"></canvas>
+
+<!-- Logo -->
+<div style="position:fixed;top:28px;left:36px;z-index:100;opacity:0;animation:fadeUp 1s 0.3s forwards;">
+  <a href="#hero" onclick="smoothScroll(event,'hero')" style="cursor:none;">
+    <img src="assets/logo.png" alt="DÜŞÉ" style="height:34px;filter:brightness(0) invert(1);opacity:0.85;transition:opacity 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.85'">
+  </a>
+</div>
+
+<!-- Dot Nav -->
+<nav id="dot-nav">
+  <div class="dot active" data-section="hero"      data-label="Giriş"     onclick="scrollTo('hero')"></div>
+  <div class="dot"        data-section="breathe"   data-label="Nefes"     onclick="scrollTo('breathe')"></div>
+  <div class="dot"        data-section="selection" data-label="Rüya Seç"  onclick="scrollTo('selection')"></div>
+  <div class="dot"        data-section="guide"     data-label="Rehber"    onclick="scrollTo('guide')"></div>
+  <div class="dot"        data-section="score"     data-label="Uyku Skoru" onclick="scrollTo('score')"></div>
+  <div class="dot"        data-section="contact"   data-label="İletişim"  onclick="scrollTo('contact')"></div>
+</nav>
+
+<!-- ══════════════════ HERO ══════════════════ -->
+<section id="hero">
+  <p class="hero-eyebrow">Uyku · Ses · Bilinç</p>
+  <h1 class="hero-title">Zihnini Bırak,<br>Rüyana Düş.</h1>
+  <p class="hero-sub">Rahat bir uykuya bilimsel bir yolculuk.</p>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;">
+    <a href="#breathe" class="cta-btn" onclick="smoothScroll(event,'breathe')">Keşfet</a>
+    <a href="app.html" class="cta-btn" style="background:rgba(184,169,201,0.18);border-color:var(--accent);">✦ Uygulamayı Aç</a>
+  </div>
+</section>
+
+<!-- ══════════════════ BREATHE ══════════════════ -->
+<section id="breathe">
+  <div class="breathe-wrap reveal">
+    <p class="breathe-eyebrow">4 · 7 · 8 Nefes Tekniği</p>
+    <div class="breathe-ring-wrap">
+      <div class="breathe-ring"></div>
+      <div class="breathe-ring"></div>
+      <div class="breathe-ring"></div>
+      <div class="breathe-core"></div>
+    </div>
+    <p class="breathe-label" id="breathe-text">Nefes Al…</p>
+    <p class="breathe-note">4-7-8 tekniği parasempatik sinir sistemini aktive ederek kalp atışını yavaşlatır ve zihni uyku moduna taşır.</p>
+  </div>
+</section>
+
+<!-- ══════════════════ SELECTION ══════════════════ -->
+<section id="selection">
+  <div class="section-heading reveal">
+    <p class="section-eyebrow">Deneyim</p>
+    <h2 class="section-title">Rüyanın Derinliğini Seç</h2>
+  </div>
+  <div class="dream-grid">
+    <div class="dream-card reveal" style="transition-delay:0.1s">
+      <span class="dream-freq">432</span>
+      <h3>Derin Uyku</h3>
+      <p>Ağır bas tonları ve yağmurun ritmiyle zihnini kapat, derinlere süzül.</p>
+      <span class="dream-tag">Hz · Delta Dalgası</span>
+    </div>
+    <div class="dream-card reveal" style="transition-delay:0.2s">
+      <span class="dream-freq">528</span>
+      <h3>Huzurlu Zihin</h3>
+      <p>Ormanın fısıltısı ve yumuşak rehberli bir yolculukla zihni arındır.</p>
+      <span class="dream-tag">Hz · Theta Dalgası</span>
+    </div>
+    <div class="dream-card reveal" style="transition-delay:0.3s">
+      <span class="dream-freq">396</span>
+      <h3>Gece Ormanı</h3>
+      <p>Ateş çıtırtısı ve gece kuşlarının sesiyle doğanın koynunda dinlen.</p>
+      <span class="dream-tag">Hz · Alpha Dalgası</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ GUIDE ══════════════════ -->
+<section id="guide">
+  <div class="section-heading reveal">
+    <p class="section-eyebrow">Bilim</p>
+    <h2 class="section-title">Uyku Rehberi</h2>
+  </div>
+  <div class="guide-grid">
+    <div class="guide-card reveal" style="transition-delay:0.05s">
+      <span class="guide-icon">🌑</span>
+      <h4>Karanlık Faktörü</h4>
+      <p>Zifiri karanlık melatonin üretimini maksimize eder.</p>
+      <div class="guide-detail">Epifiz bezi ışığa son derece duyarlıdır. En ufak bir mavi ışık bile uyku döngünüzü bozabilir. Tam karanlık, beyne "dinlen" sinyali gönderen en güçlü doğal anahtardır.</div>
+    </div>
+    <div class="guide-card reveal" style="transition-delay:0.1s">
+      <span class="guide-icon">🌡</span>
+      <h4>Termal Konfor</h4>
+      <p>İdeal uyku için oda sıcaklığını optimize edin.</p>
+      <div class="guide-detail">Araştırmalar ideal uyku sıcaklığının 18.3°C olduğunu göstermektedir. Vücut ısısının hafifçe düşmesi, beynin derin uyku fazına geçmesi için gereken termal sinyaldir.</div>
+    </div>
+    <div class="guide-card reveal" style="transition-delay:0.15s">
+      <span class="guide-icon">📡</span>
+      <h4>Işık Spektrumu</h4>
+      <p>Ekranınızı uyku dostu sıcak tonlara ayarlayın.</p>
+      <div class="guide-detail">Mavi ışık beyni uyanık tutar. Gece Modu ile amber tonlarına geçmek, DÜŞÉ deneyimini biyolojik olarak destekler ve uykuya geçişi hızlandırır.</div>
+    </div>
+    <div class="guide-card reveal" style="transition-delay:0.2s">
+      <span class="guide-icon">🔁</span>
+      <h4>Sirkadiyen Ritim</h4>
+      <p>Biyolojik saatinizi tutarlılıkla terbiye edin.</p>
+      <div class="guide-detail">Her gün aynı saatte yatıp kalkmak sirkadiyen ritminizi güçlendirir. Bu tutarlılık, vücudun uyku vaktini önceden tahmin etmesini sağlar.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ SLEEP SCORE (Sürpriz) ══════════════════ -->
+<section id="score">
+  <div class="section-heading reveal">
+    <p class="section-eyebrow">Sürpriz Özellik</p>
+    <h2 class="section-title">Uyku Skorun Nedir?</h2>
+  </div>
+  <div class="score-wrap reveal">
+    <p class="score-desc">Beş kısa soruyla uyku kalitenizi ölçün. Sonucunuza göre sizi hangi DÜŞÉ deneyiminin beklediğini keşfedin.</p>
+    <div class="score-questions" id="score-questions">
+      <div class="score-q">
+        <span>Uykuya dalmak ne kadar sürer?</span>
+        <div class="score-opts">
+          <button class="score-opt" data-q="0" data-v="3">5dk</button>
+          <button class="score-opt" data-q="0" data-v="2">20dk</button>
+          <button class="score-opt" data-q="0" data-v="1">45dk+</button>
+        </div>
+      </div>
+      <div class="score-q">
+        <span>Gece kaç kez uyanırsınız?</span>
+        <div class="score-opts">
+          <button class="score-opt" data-q="1" data-v="3">0</button>
+          <button class="score-opt" data-q="1" data-v="2">1-2</button>
+          <button class="score-opt" data-q="1" data-v="1">3+</button>
+        </div>
+      </div>
+      <div class="score-q">
+        <span>Sabah ne kadar dinlenmiş hissedersiniz?</span>
+        <div class="score-opts">
+          <button class="score-opt" data-q="2" data-v="3">Çok</button>
+          <button class="score-opt" data-q="2" data-v="2">Biraz</button>
+          <button class="score-opt" data-q="2" data-v="1">Az</button>
+        </div>
+      </div>
+      <div class="score-q">
+        <span>Yatmadan önce ekran süresi?</span>
+        <div class="score-opts">
+          <button class="score-opt" data-q="3" data-v="3">Yok</button>
+          <button class="score-opt" data-q="3" data-v="2">30dk</button>
+          <button class="score-opt" data-q="3" data-v="1">1s+</button>
+        </div>
+      </div>
+      <div class="score-q">
+        <span>Ortalama uyku süreniz?</span>
+        <div class="score-opts">
+          <button class="score-opt" data-q="4" data-v="3">8s+</button>
+          <button class="score-opt" data-q="4" data-v="2">6-7s</button>
+          <button class="score-opt" data-q="4" data-v="1">-6s</button>
+        </div>
+      </div>
+    </div>
+    <button class="score-submit" id="score-btn" onclick="calcScore()">Skoru Hesapla</button>
+    <div class="score-result" id="score-result">
+      <div class="score-val" id="score-val">—</div>
+      <div class="score-msg" id="score-msg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ CONTACT ══════════════════ -->
+<section id="contact">
+  <div class="section-heading reveal">
+    <p class="section-eyebrow">İletişim</p>
+    <h2 class="section-title">Bize Ulaşın</h2>
+  </div>
+  <div class="contact-form reveal" id="contact-form-wrap">
+    <div class="form-field">
+      <label>Adınız</label>
+      <input type="text" placeholder="Ad Soyad" id="f-name">
+    </div>
+    <div class="form-field">
+      <label>E-posta</label>
+      <input type="email" placeholder="ornek@email.com" id="f-email">
+    </div>
+    <div class="form-field">
+      <label>Uyku Deneyiminiz</label>
+      <textarea rows="4" placeholder="Uykusuzlukla ilgili yaşadığınız sorunları paylaşabilirsiniz…" id="f-msg"></textarea>
+    </div>
+    <button class="form-submit" onclick="submitForm()">Mesaj Gönder</button>
+    <p class="form-thanks" id="form-thanks">Teşekkürler — iyi uykular diliyoruz. 🌙</p>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 DÜŞÉ &nbsp;·&nbsp; Zihnini Bırak, Rüyana Düş</p>
+</footer>
+
+<script>
+/* ── Stars ── */
+const canvas = document.getElementById('stars-canvas');
+const ctx = canvas.getContext('2d');
+let stars = [];
+function resizeCanvas() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight * 6; // tall enough for all sections
+}
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 320; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.1 + 0.2,
+      o: Math.random() * 0.6 + 0.1,
+      sp: Math.random() * 0.008 + 0.002
+    });
+  }
+}
+function drawStars() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const scroll = window.scrollY;
+  stars.forEach(s => {
+    s.o += s.sp;
+    if (s.o > 0.7 || s.o < 0.1) s.sp *= -1;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(184,169,201,${s.o})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+resizeCanvas(); initStars(); drawStars();
+window.addEventListener('resize', () => { resizeCanvas(); initStars(); });
+
+/* ── Custom Cursor ── */
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+  rx += (mx - rx) * 0.18;
+  ry += (my - ry) * 0.18;
+  cur.style.left  = mx + 'px';
+  cur.style.top   = my + 'px';
+  ring.style.left = rx + 'px';
+  ring.style.top  = ry + 'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a,button,.dream-card,.guide-card,.dot,.score-opt').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    ring.style.width = '56px'; ring.style.height = '56px';
+    ring.style.borderColor = 'rgba(184,169,201,0.7)';
+  });
+  el.addEventListener('mouseleave', () => {
+    ring.style.width = '32px'; ring.style.height = '32px';
+    ring.style.borderColor = 'rgba(184,169,201,0.4)';
+  });
+});
+
+/* ── Dot Nav ── */
+function scrollTo(id) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+}
+function smoothScroll(e, id) {
+  e.preventDefault();
+  scrollTo(id);
+}
+const sections = ['hero','breathe','selection','guide','score','contact'];
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+      const d = document.querySelector(`.dot[data-section="${en.target.id}"]`);
+      if (d) d.classList.add('active');
+    }
+  });
+}, { threshold: 0.4 });
+sections.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) io.observe(el);
+});
+
+/* ── Reveal on scroll ── */
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add('visible'); }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => revealObs.observe(el));
+
+/* ── 3D Tilt ── */
+document.querySelectorAll('.dream-card,.guide-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const cx = r.width/2, cy = r.height/2;
+    card.style.transform = `perspective(900px) rotateX(${(y-cy)/18}deg) rotateY(${(cx-x)/18}deg) scale3d(1.02,1.02,1.02)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = 'perspective(900px) rotateX(0) rotateY(0) scale3d(1,1,1)';
+  });
+});
+
+/* ── Breathe 4-7-8 ── */
+const btxt = document.getElementById('breathe-text');
+const steps = [
+  { text: 'Nefes Al…',        dur: 4000  },
+  { text: 'Tut…',             dur: 7000  },
+  { text: 'Yavaşça Ver…',     dur: 8000  },
+];
+let si = 0;
+function runBreathe() {
+  btxt.style.opacity = '0';
+  setTimeout(() => {
+    btxt.textContent = steps[si].text;
+    btxt.style.opacity = '1';
+    const next = steps[si].dur;
+    si = (si + 1) % steps.length;
+    setTimeout(runBreathe, next);
+  }, 400);
+}
+runBreathe();
+
+/* ── Sleep Score ── */
+const answers = {};
+document.querySelectorAll('.score-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    document.querySelectorAll(`.score-opt[data-q="${q}"]`).forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    answers[q] = parseInt(btn.dataset.v);
+  });
+});
+const msgs = {
+  high: 'Mükemmel! Uyku kaliteniz harika görünüyor. Bunu korumak için Huzurlu Zihin deneyimini deneyin.',
+  mid:  'Orta düzeyde — birkaç küçük değişiklikle uyku kalitenizi yükseltebilirsiniz. Derin Uyku modundan başlayın.',
+  low:  'Uykunuz yeniden yapılandırmaya ihtiyaç duyuyor. 4-7-8 nefes tekniği ve Gece Ormanı deneyimiyle başlayın.'
+};
+function calcScore() {
+  const vals = Object.values(answers);
+  if (vals.length < 5) { alert('Lütfen tüm soruları yanıtlayın.'); return; }
+  const total = vals.reduce((a,b) => a+b, 0);
+  const pct = Math.round((total / 15) * 100);
+  const res = document.getElementById('score-result');
+  document.getElementById('score-val').textContent = pct + ' / 100';
+  document.getElementById('score-msg').textContent = pct >= 75 ? msgs.high : pct >= 45 ? msgs.mid : msgs.low;
+  res.style.display = 'block';
+  res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ── Contact ── */
+function submitForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  if (!name || !email) { alert('Lütfen adınızı ve e-postanızı girin.'); return; }
+  document.getElementById('contact-form-wrap').querySelector('button').style.display = 'none';
+  document.querySelectorAll('.form-field').forEach(f => f.style.display = 'none');
+  document.getElementById('form-thanks').style.display = 'block';
+}
+</script>
+</body>
+</html>

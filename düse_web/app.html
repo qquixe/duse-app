@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DÜŞÉ App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07080f;
+      --bg2: #0d0f1a;
+      --bg3: #11131f;
+      --accent: #b8a9c9;
+      --accent-dim: rgba(184,169,201,0.12);
+      --accent-glow: rgba(184,169,201,0.3);
+      --text: #e4dff0;
+      --text-dim: rgba(228,223,240,0.45);
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'DM Sans', sans-serif;
+      --radius: 18px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-weight: 300;
+      overflow: hidden;
+      cursor: none;
+    }
+
+    /* ── Cursor ── */
+    #cursor { position:fixed; width:7px; height:7px; background:var(--accent); border-radius:50%; pointer-events:none; z-index:9999; transform:translate(-50%,-50%); mix-blend-mode:screen; }
+    #cursor-ring { position:fixed; width:30px; height:30px; border:1px solid rgba(184,169,201,0.35); border-radius:50%; pointer-events:none; z-index:9998; transform:translate(-50%,-50%); transition:width .22s,height .22s,border-color .22s; }
+
+    /* ── Canvas stars ── */
+    #stars { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+    /* ── Layout ── */
+    #app {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      display: flex;
+      flex-direction: column;
+      padding: 32px 20px 28px;
+      border-right: 1px solid rgba(184,169,201,0.07);
+      gap: 6px;
+      background: rgba(7,8,15,0.6);
+      backdrop-filter: blur(20px);
+    }
+    .sidebar-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+      padding-left: 4px;
+    }
+    .sidebar-logo img {
+      height: 28px;
+      filter: brightness(0) invert(1);
+      opacity: 0.85;
+    }
+    .sidebar-logo span {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      font-style: italic;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      cursor: none;
+      transition: background 0.25s, color 0.25s;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--accent-dim); color: var(--text); }
+    .nav-item.active {
+      background: var(--accent-dim);
+      border-color: rgba(184,169,201,0.18);
+      color: var(--text);
+    }
+    .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      opacity: 0.4;
+      padding-left: 4px;
+      line-height: 1.6;
+    }
+
+    /* ── Main panel ── */
+    #main {
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 40px 48px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(184,169,201,0.15) transparent;
+    }
+    #main::-webkit-scrollbar { width: 4px; }
+    #main::-webkit-scrollbar-thumb { background: rgba(184,169,201,0.15); border-radius: 4px; }
+
+    /* ── Panels ── */
+    .panel { display: none; animation: panelIn 0.5s ease forwards; }
+    .panel.active { display: block; }
+    @keyframes panelIn {
+      from { opacity:0; transform:translateY(14px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .panel-eyebrow {
+      font-size: 0.68rem;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.6;
+      margin-bottom: 10px;
+    }
+    .panel-title {
+      font-family: var(--serif);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 300;
+      font-style: italic;
+      background: linear-gradient(150deg, var(--text) 40%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+    .panel-desc {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+      line-height: 1.75;
+      max-width: 540px;
+      margin-bottom: 36px;
+    }
+
+    /* ════════════════════════════════
+       1. SES ATÖLYESİ
+    ════════════════════════════════ */
+    .mixer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .sound-track {
+      background: var(--bg3);
+      border: 1px solid rgba(184,169,201,0.1);
+      border-radius: var(--radius);
+      padding: 20px 16px 18px;
+      transition: border-color 0.3s;
+      position: relative;
+    }
+    .sound-track.on { border-color: rgba(184,169,201,0.35); }
+    .sound-track:hover { border-color: rgba(184,169,201,0.22); }
+    .track-icon { font-size: 1.6rem; margin-bottom: 10px; display: block; }
+    .track-name { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 14px; letter-spacing: 0.04em; }
+    .track-toggle {
+      width: 36px; height: 20px;
+      background: rgba(184,169,201,0.12);
+      border-radius: 10px;
+      position: relative;
+      cursor: none;
+      transition: background 0.3s;
+      margin-bottom: 14px;
+    }
+    .track-toggle.on { background: rgba(184,169,201,0.45); }
+    .track-toggle::after {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      background: var(--text);
+      border-radius: 50%;
+      top: 3px; left: 3px;
+      transition: transform 0.25s;
+    }
+    .track-toggle.on::after { transform: translateX(16px); }
+    .track-vol {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: rgba(184,169,201,0.15);
+      border-radius: 2px;
+      outline: none;
+      cursor: none;
+    }
+    .track-vol::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px; height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      cursor: none;
+    }
+    .track-vol::-moz-range-thumb {
+      width: 12px; height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: none;
+      cursor: none;
+    }
+    .mixer-master {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 24px;
+      background: var(--bg3);
+      border: 1px solid rgba(184,169,201,0.1);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+    .master-label { font-size: 0.78rem; color: var(--text-dim); letter-spacing: 0.1em; min-width: 60px; }
+    .master-vol { flex: 1; -webkit-appearance:none; appearance:none; height:2px; background:rgba(184,169,201,0.15); border-radius:2px; outline:none; cursor:none; }
+    .master-vol::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; background:var(--accent); border-radius:50%; cursor:none; box-shadow:0 0 10px var(--accent-glow); }
+    .master-vol::-moz-range-thumb { width:14px; height:14px; background:var(--accent); border-radius:50%; border:none; cursor:none; }
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 28px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(184,169,201,0.3);
+      border-radius: 40px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: none;
+      transition: 0.35s;
+    }
+    .play-btn:hover { background: rgba(184,169,201,0.22); box-shadow: 0 0 24px var(--accent-glow); }
+    .play-btn.playing { border-color: var(--accent); }
+    .vis-bar {
+      display: inline-flex;
+      gap: 2px;
+      align-items: flex-end;
+      height: 14px;
+    }
+    .vis-bar span {
+      display: block;
+      width: 2px;
+      background: var(--accent);
+      border-radius: 1px;
+      animation: barAnim 0.8s ease-in-out infinite alternate;
+    }
+    .vis-bar span:nth-child(1) { height: 4px; animation-delay:0s; }
+    .vis-bar span:nth-child(2) { height: 10px; animation-delay:.15s; }
+    .vis-bar span:nth-child(3) { height: 7px; animation-delay:.3s; }
+    .vis-bar span:nth-child(4) { height: 12px; animation-delay:.1s; }
+    .vis-bar span:nth-child(5) { height: 5px; animation-delay:.25s; }
+    @keyframes barAnim {
+      from { transform: scaleY(0.3); }
+      to   { transform: scaleY(1); }
+    }
+    .vis-bar.paused span { animation-play-state: paused; }
+
+    /* ════════════════════════════════
+       2. NEFES ODASI
+    ════════════════════════════════ */
+    .breathe-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+      gap: 36px;
+      text-align: center;
+    }
+    .technique-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .tech-tab {
+      padding: 8px 20px;
+      border-radius: 30px;
+      border: 1px solid rgba(184,169,201,0.15);
+      background: none;
+      color: var(--text-dim);
+      font-family: var(--sans);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      cursor: none;
+      transition: 0.3s;
+    }
+    .tech-tab.active, .tech-tab:hover {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .breathe-orb-wrap {
+      position: relative;
+      width: 200px;
+      height: 200px;
+    }
+    .b-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(184,169,201,0.18);
+      transition: transform 0.1s;
+    }
+    .b-ring:nth-child(2) { inset:-20px; border-color:rgba(184,169,201,0.08); }
+    .b-ring:nth-child(3) { inset:-40px; border-color:rgba(184,169,201,0.04); }
+    .b-core {
+      position: absolute;
+      inset: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(184,169,201,0.2) 0%, transparent 70%);
+      box-shadow: 0 0 50px rgba(184,169,201,0.15);
+      transition: box-shadow 0.5s, transform 0.5s;
+    }
+    .b-phase-label {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-style: italic;
+      color: var(--accent);
+      min-height: 2.2rem;
+      transition: opacity 0.4s;
+    }
+    .b-counter {
+      font-size: 2.8rem;
+      font-family: var(--serif);
+      font-weight: 300;
+      color: var(--text);
+      width: 3rem;
+      text-align: center;
+    }
+    .b-cycle-info {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 0.12em;
+    }
+    .b-start-btn {
+      padding: 12px 32px;
+      border: 1px solid rgba(184,169,201,0.3);
+      border-radius: 40px;
+      background: var(--accent-dim);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.76rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: none;
+      transition: 0.35s;
+    }
+    .b-start-btn:hover { box-shadow: 0 0 20px var(--accent-glow); border-color: var(--accent); }
+
+    /* ════════════════════════════════
+       3. UYKU RUTİNİ
+    ════════════════════════════════ */
+    .routine-flow { max-width: 520px; }
+    .routine-step { display: none; }
+    .routine-step.active { display: block; animation: panelIn 0.4s ease; }
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .mood-btn {
+      padding: 18px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(184,169,201,0.12);
+      background: var(--bg3);
+      color: var(--text-dim);
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      cursor: none;
+      transition: 0.3s;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .mood-btn .mood-icon { font-size: 1.5rem; }
+    .mood-btn:hover, .mood-btn.selected {
+      background: var(--accent-dim);
+      border-color: rgba(184,169,201,0.35);
+      color: var(--text);
+    }
+    .routine-card-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+    .routine-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 18px 20px;
+      background: var(--bg3);
+      border: 1px solid rgba(184,169,201,0.1);
+      border-radius: var(--radius);
+      animation: panelIn 0.5s ease both;
+    }
+    .routine-card-num {
+      font-family: var(--serif);
+      font-size: 1.4rem;
+      font-style: italic;
+      color: var(--accent);
+      opacity: 0.5;
+      min-width: 28px;
+    }
+    .routine-card-body h4 { font-size: 0.9rem; margin-bottom: 4px; font-weight: 400; }
+    .routine-card-body p { font-size: 0.78rem; color: var(--text-dim); line-height: 1.65; }
+    .routine-card-dur {
+      margin-left: auto;
+      font-size: 0.7rem;
+      color: var(--accent);
+      opacity: 0.6;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      padding-top: 2px;
+    }
+    .next-btn {
+      padding: 12px 28px;
+      border: 1px solid rgba(184,169,201,0.25);
+      border-radius: 40px;
+      background: var(--accent-dim);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.74rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: none;
+      transition: 0.3s;
+    }
+    .next-btn:hover { border-color: var(--accent); box-shadow: 0 0 18px var(--accent-glow); }
+
+    /* ════════════════════════════════
+       4. RÜYA GÜNLÜĞÜ
+    ════════════════════════════════ */
+    .journal-layout {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 24px;
+      align-items: start;
+    }
+    .journal-write { display: flex; flex-direction: column; gap: 14px; }
+    .journal-date {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .journal-textarea {
+      background: var(--bg3);
+      border: 1px solid rgba(184,169,201,0.1);
+      border-radius: var(--radius);
+      padding: 20px;
+      color: var(--text);
+      font-family: var(--serif);
+      font-size: 1rem;
+      font-weight: 300;
+      line-height: 1.8;
+      resize: none;
+      min-height: 180px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .journal-textarea:focus { border-color: rgba(184,169,201,0.3); }
+    .journal-textarea::placeholder { color: rgba(228,223,240,0.2); font-style: italic; }
+    .journal-meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .tag-label { font-size: 0.7rem; color: var(--text-dim); letter-spacing: 0.1em; }
+    .tag-btn {
+      padding: 5px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(184,169,201,0.12);
+      background: none;
+      color: var(--text-dim);
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      cursor: none;
+      transition: 0.25s;
+    }
+    .tag-btn.active, .tag-btn:hover {
+      background: var(--accent-dim);
+      border-color: rgba(184,169,201,0.3);
+      color: var(--text);
+    }
+    .sleep-quality {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .sq-star {
+      font-size: 1rem;
+      cursor: none;
+      opacity: 0.25;
+      transition: opacity 0.2s;
+    }
+    .sq-star.lit { opacity: 1; }
+    .journal-save {
+      padding: 11px 26px;
+      border: 1px solid rgba(184,169,201,0.25);
+      border-radius: 40px;
+      background: var(--accent-dim);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.74rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: none;
+      transition: 0.3s;
+      align-self: flex-start;
+    }
+    .journal-save:hover { border-color: var(--accent); box-shadow: 0 0 18px var(--accent-glow); }
+    .journal-sidebar h3 {
+      font-family: var(--serif);
+      font-size: 1rem;
+      font-weight: 300;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+      letter-spacing: 0.06em;
+    }
+    .entry-list { display: flex; flex-direction: column; gap: 10px; }
+    .entry-card {
+      padding: 14px 16px;
+      background: var(--bg3);
+      border: 1px solid rgba(184,169,201,0.08);
+      border-radius: 12px;
+      cursor: none;
+      transition: border-color 0.25s;
+    }
+    .entry-card:hover { border-color: rgba(184,169,201,0.22); }
+    .entry-card-date { font-size: 0.68rem; color: var(--text-dim); letter-spacing: 0.1em; margin-bottom: 4px; }
+    .entry-card-preview { font-family: var(--serif); font-size: 0.88rem; font-style: italic; color: var(--text); line-height: 1.5; }
+    .entry-card-stars { font-size: 0.7rem; margin-top: 6px; opacity: 0.6; }
+    .no-entries { font-size: 0.8rem; color: var(--text-dim); font-style: italic; opacity: 0.5; }
+
+    /* ════════════════════════════════
+       5. UYKU TAHMİN (Sürpriz)
+    ════════════════════════════════ */
+    .forecast-wrap { max-width: 500px; }
+    .time-selector {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .time-input-group { display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 140px; }
+    .time-input-group label { font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); }
+    .time-input {
+      background: var(--bg3);
+      border: 1px solid rgba(184,169,201,0.1);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 1rem;
+      font-weight: 300;
+      outline: none;
+      transition: border-color 0.3s;
+      cursor: none;
+    }
+    .time-input:focus { border-color: rgba(184,169,201,0.35); }
+    .forecast-result {
+      padding: 28px;
+      background: var(--bg3);
+      border: 1px solid rgba(184,169,201,0.12);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      display: none;
+      animation: panelIn 0.5s ease;
+    }
+    .forecast-score-row {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .forecast-score {
+      font-family: var(--serif);
+      font-size: 3.5rem;
+      font-style: italic;
+      color: var(--accent);
+    }
+    .forecast-grade {
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      font-style: italic;
+      color: var(--text-dim);
+    }
+    .forecast-bars { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .f-bar-row { display: flex; align-items: center; gap: 12px; font-size: 0.75rem; color: var(--text-dim); }
+    .f-bar-label { width: 90px; flex-shrink: 0; }
+    .f-bar-track { flex: 1; height: 3px; background: rgba(184,169,201,0.1); border-radius: 3px; overflow: hidden; }
+    .f-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 1s ease; width: 0; }
+    .forecast-tip { font-size: 0.8rem; color: var(--text-dim); line-height: 1.7; padding-top: 14px; border-top: 1px solid rgba(184,169,201,0.07); }
+    .cycles-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .cycle-pill {
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(184,169,201,0.07);
+      border: 1px solid rgba(184,169,201,0.12);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+    .cycle-pill.best {
+      background: rgba(184,169,201,0.15);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* ── Shared UI ── */
+    .divider-line {
+      height: 1px;
+      background: linear-gradient(to right, transparent, rgba(184,169,201,0.15), transparent);
+      margin: 32px 0;
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 3px 11px;
+      border-radius: 20px;
+      border: 1px solid rgba(184,169,201,0.15);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      margin-right: 6px;
+    }
+
+    @media (max-width: 720px) {
+      #app { grid-template-columns: 1fr; }
+      #sidebar { display: none; }
+      #main { padding: 24px 20px; }
+      .journal-layout { grid-template-columns: 1fr; }
+      .mixer-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="stars"></canvas>
+
+<div id="app">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside id="sidebar">
+    <div class="sidebar-logo">
+      <img src="assets/logo.png" alt="DÜŞÉ">
+    </div>
+    <div class="nav-item active" data-panel="mixer" onclick="show('mixer',this)">
+      <span class="nav-icon">🎛</span> Ses Atölyesi
+    </div>
+    <div class="nav-item" data-panel="breathe" onclick="show('breathe',this)">
+      <span class="nav-icon">🌬</span> Nefes Odası
+    </div>
+    <div class="nav-item" data-panel="routine" onclick="show('routine',this)">
+      <span class="nav-icon">🌙</span> Uyku Rutini
+    </div>
+    <div class="nav-item" data-panel="journal" onclick="show('journal',this)">
+      <span class="nav-icon">📓</span> Rüya Günlüğü
+    </div>
+    <div class="nav-item" data-panel="forecast" onclick="show('forecast',this)">
+      <span class="nav-icon">✦</span> Uyku Tahmini
+    </div>
+    <div class="sidebar-footer">
+      DÜŞÉ · v1.0<br>Zihnini Bırak, Rüyana Düş.
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main id="main">
+
+    <!-- ────── SES ATÖLYESİ ────── -->
+    <div class="panel active" id="panel-mixer">
+      <p class="panel-eyebrow">Modül 01</p>
+      <h1 class="panel-title">Ses Atölyesi</h1>
+      <p class="panel-desc">Sesleri katmanla, seviyelerini ayarla ve kendi uyku ortamını yarat. Tüm sesler Web Audio API ile tarayıcıda üretilir — hiçbir dosya gerekmez.</p>
+
+      <div class="mixer-grid" id="mixer-grid">
+        <!-- tracks injected by JS -->
+      </div>
+
+      <div class="mixer-master">
+        <span class="master-label">Ana Ses</span>
+        <input type="range" class="master-vol" id="master-vol" min="0" max="1" step="0.01" value="0.7">
+      </div>
+
+      <button class="play-btn" id="play-btn" onclick="togglePlay()">
+        <div class="vis-bar paused" id="vis-bar">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <span id="play-label">Çalmaya Başla</span>
+      </button>
+    </div>
+
+    <!-- ────── NEFES ODASI ────── -->
+    <div class="panel" id="panel-breathe">
+      <p class="panel-eyebrow">Modül 02</p>
+      <h1 class="panel-title">Nefes Odası</h1>
+      <p class="panel-desc">Sinir sisteminizi sakinleştiren kanıtlanmış tekniklerle uykuya geçişi kolaylaştırın.</p>
+
+      <div class="breathe-stage">
+        <div class="technique-tabs" id="tech-tabs">
+          <button class="tech-tab active" data-tech="478" onclick="setTech('478',this)">4-7-8</button>
+          <button class="tech-tab" data-tech="box" onclick="setTech('box',this)">Box Breathing</button>
+          <button class="tech-tab" data-tech="calm" onclick="setTech('calm',this)">Sakinleşme</button>
+        </div>
+        <div class="breathe-orb-wrap" id="b-orb">
+          <div class="b-ring"></div>
+          <div class="b-ring"></div>
+          <div class="b-ring"></div>
+          <div class="b-core" id="b-core"></div>
+        </div>
+        <div class="b-phase-label" id="b-phase">—</div>
+        <div class="b-counter" id="b-counter">—</div>
+        <div class="b-cycle-info" id="b-cycle-info"></div>
+        <button class="b-start-btn" id="b-btn" onclick="toggleBreathe()">Başla</button>
+      </div>
+    </div>
+
+    <!-- ────── UYKU RUTİNİ ────── -->
+    <div class="panel" id="panel-routine">
+      <p class="panel-eyebrow">Modül 03</p>
+      <h1 class="panel-title">Uyku Rutini</h1>
+      <p class="panel-desc">Bugün nasıl hissediyorsun? Ruh haline göre sana özel bir gece rutini oluşturalım.</p>
+
+      <div class="routine-flow">
+        <div class="routine-step active" id="rstep-0">
+          <div class="mood-grid" id="mood-grid">
+            <button class="mood-btn" data-mood="stres" onclick="pickMood('stres',this)">
+              <span class="mood-icon">😤</span>Stresli
+            </button>
+            <button class="mood-btn" data-mood="yorgun" onclick="pickMood('yorgun',this)">
+              <span class="mood-icon">😴</span>Yorgun
+            </button>
+            <button class="mood-btn" data-mood="kaygili" onclick="pickMood('kaygili',this)">
+              <span class="mood-icon">😟</span>Kaygılı
+            </button>
+            <button class="mood-btn" data-mood="sakin" onclick="pickMood('sakin',this)">
+              <span class="mood-icon">😌</span>Sakin
+            </button>
+            <button class="mood-btn" data-mood="enerjik" onclick="pickMood('enerjik',this)">
+              <span class="mood-icon">⚡</span>Enerjik
+            </button>
+            <button class="mood-btn" data-mood="kasvetli" onclick="pickMood('kasvetli',this)">
+              <span class="mood-icon">🌧</span>Kasvetli
+            </button>
+          </div>
+          <button class="next-btn" onclick="buildRoutine()">Rutinimi Oluştur →</button>
+        </div>
+
+        <div class="routine-step" id="rstep-1">
+          <div class="routine-card-list" id="routine-cards"></div>
+          <button class="next-btn" onclick="resetRoutine()">← Yeniden Seç</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ────── RÜYA GÜNLÜĞÜ ────── -->
+    <div class="panel" id="panel-journal">
+      <p class="panel-eyebrow">Modül 04</p>
+      <h1 class="panel-title">Rüya Günlüğü</h1>
+      <p class="panel-desc">Rüyalarını kayıt altına al. Her giriş cihazında yerel olarak saklanır — tamamen özel.</p>
+
+      <div class="journal-layout">
+        <div class="journal-write">
+          <div class="journal-date" id="j-date"></div>
+          <textarea class="journal-textarea" id="j-text" placeholder="Bu gece rüyanda ne gördün…" rows="7"></textarea>
+
+          <div class="journal-meta">
+            <span class="tag-label">Etiket:</span>
+            <button class="tag-btn" data-tag="net" onclick="toggleTag(this)">Net</button>
+            <button class="tag-btn" data-tag="bulanik" onclick="toggleTag(this)">Bulanık</button>
+            <button class="tag-btn" data-tag="kabus" onclick="toggleTag(this)">Kabus</button>
+            <button class="tag-btn" data-tag="lucid" onclick="toggleTag(this)">Lucid</button>
+            <button class="tag-btn" data-tag="tekrar" onclick="toggleTag(this)">Tekrar Eden</button>
+          </div>
+
+          <div class="journal-meta">
+            <span class="tag-label">Uyku Kalitesi:</span>
+            <div class="sleep-quality" id="sq-stars">
+              <span class="sq-star" data-v="1" onclick="setQuality(1)">☽</span>
+              <span class="sq-star" data-v="2" onclick="setQuality(2)">☽</span>
+              <span class="sq-star" data-v="3" onclick="setQuality(3)">☽</span>
+              <span class="sq-star" data-v="4" onclick="setQuality(4)">☽</span>
+              <span class="sq-star" data-v="5" onclick="setQuality(5)">☽</span>
+            </div>
+          </div>
+
+          <button class="journal-save" onclick="saveEntry()">Kaydet</button>
+        </div>
+
+        <div class="journal-sidebar">
+          <h3>Geçmiş Girişler</h3>
+          <div class="entry-list" id="entry-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ────── UYKU TAHMİNİ (Sürpriz) ────── -->
+    <div class="panel" id="panel-forecast">
+      <p class="panel-eyebrow">Sürpriz Modül ✦</p>
+      <h1 class="panel-title">Uyku Tahmini</h1>
+      <p class="panel-desc">Uyku döngüleri 90 dakikada bir tamamlanır. Yatış ve kalkış saatine göre kaç döngü uyuyacağını ve en iyi kalkış anını hesapla.</p>
+
+      <div class="forecast-wrap">
+        <div class="time-selector">
+          <div class="time-input-group">
+            <label>Yatış Saati</label>
+            <input type="time" class="time-input" id="sleep-time" value="23:00">
+          </div>
+          <div class="time-input-group">
+            <label>Kalkış Saati</label>
+            <input type="time" class="time-input" id="wake-time" value="07:00">
+          </div>
+        </div>
+        <button class="next-btn" onclick="calcForecast()" style="margin-bottom:20px;">Analiz Et →</button>
+
+        <div class="forecast-result" id="forecast-result">
+          <div class="forecast-score-row">
+            <div class="forecast-score" id="fc-score">—</div>
+            <div class="forecast-grade" id="fc-grade"></div>
+          </div>
+          <div class="forecast-bars" id="fc-bars"></div>
+          <div style="font-size:0.72rem;color:var(--text-dim);margin-bottom:8px;letter-spacing:0.08em;">Önerilen Kalkış Saatleri</div>
+          <div class="cycles-row" id="fc-cycles"></div>
+          <div class="forecast-tip" id="fc-tip"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ══════════════════════════════════════
+   STARS
+══════════════════════════════════════ */
+const sc = document.getElementById('stars');
+const sctx = sc.getContext('2d');
+sc.width = window.innerWidth; sc.height = window.innerHeight;
+let stars = [];
+for (let i=0;i<200;i++) stars.push({x:Math.random()*sc.width,y:Math.random()*sc.height,r:Math.random()*0.9+0.2,o:Math.random()*0.5+0.1,sp:Math.random()*0.006+0.002});
+(function ds(){
+  sctx.clearRect(0,0,sc.width,sc.height);
+  stars.forEach(s=>{s.o+=s.sp;if(s.o>0.6||s.o<0.1)s.sp*=-1;sctx.beginPath();sctx.arc(s.x,s.y,s.r,0,Math.PI*2);sctx.fillStyle=`rgba(184,169,201,${s.o})`;sctx.fill();});
+  requestAnimationFrame(ds);
+})();
+window.addEventListener('resize',()=>{sc.width=window.innerWidth;sc.height=window.innerHeight;});
+
+/* ══════════════════════════════════════
+   CURSOR
+══════════════════════════════════════ */
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function ac(){rx+=(mx-rx)*.18;ry+=(my-ry)*.18;cur.style.left=mx+'px';cur.style.top=my+'px';ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(ac);})();
+document.querySelectorAll('button,input,textarea,.nav-item,.entry-card,.dream-card,.mood-btn').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ring.style.width='52px';ring.style.height='52px';ring.style.borderColor='rgba(184,169,201,0.6)';});
+  el.addEventListener('mouseleave',()=>{ring.style.width='30px';ring.style.height='30px';ring.style.borderColor='rgba(184,169,201,0.35)';});
+});
+
+/* ══════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════ */
+function show(id, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('main').scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ══════════════════════════════════════
+   SES ATÖLYESİ — Web Audio API
+══════════════════════════════════════ */
+let audioCtx = null;
+let masterGain = null;
+let isPlaying = false;
+
+const TRACKS = [
+  { id:'rain',    icon:'🌧',  name:'Yağmur',      color:'#7a9ab5', noise:true,  freq:null, ftype:null },
+  { id:'wind',    icon:'💨',  name:'Rüzgar',      color:'#8fafb0', noise:true,  freq:120,  ftype:'bandpass' },
+  { id:'fire',    icon:'🔥',  name:'Ateş',        color:'#c4835a', noise:true,  freq:800,  ftype:'bandpass' },
+  { id:'ocean',   icon:'🌊',  name:'Okyanus',     color:'#5a8eb5', noise:true,  freq:200,  ftype:'lowpass'  },
+  { id:'432',     icon:'〜',  name:'432 Hz',       color:'#b8a9c9', noise:false, freq:432,  ftype:null },
+  { id:'528',     icon:'◎',   name:'528 Hz',       color:'#a9c9b8', noise:false, freq:528,  ftype:null },
+  { id:'binaural',icon:'∿',   name:'Binaural',    color:'#c9a9b8', noise:false, freq:40,   ftype:null },
+  { id:'bowl',    icon:'🔔',  name:'Tibetan Bowl', color:'#c9c0a9', noise:false, freq:174,  ftype:null },
+];
+
+let trackNodes = {}; // id -> { gainNode, sourceNode }
+let trackStates = {};
+TRACKS.forEach(t=>{ trackStates[t.id]={on:false,vol:0.5}; });
+
+function buildMixerUI(){
+  const grid = document.getElementById('mixer-grid');
+  grid.innerHTML = '';
+  TRACKS.forEach(t=>{
+    const div = document.createElement('div');
+    div.className = 'sound-track';
+    div.id = 'track-'+t.id;
+    div.innerHTML = `
+      <span class="track-icon">${t.icon}</span>
+      <div class="track-name">${t.name}</div>
+      <div class="track-toggle" id="tog-${t.id}" onclick="toggleTrack('${t.id}')"></div>
+      <input type="range" class="track-vol" id="vol-${t.id}" min="0" max="1" step="0.01" value="0.5">
+    `;
+    grid.appendChild(div);
+    div.querySelector('.track-vol').addEventListener('input', e=>{
+      trackStates[t.id].vol = parseFloat(e.target.value);
+      if(trackNodes[t.id]) trackNodes[t.id].gain.gain.value = trackStates[t.id].vol;
+    });
+  });
+  document.getElementById('master-vol').addEventListener('input',e=>{
+    if(masterGain) masterGain.gain.value = parseFloat(e.target.value);
+  });
+}
+buildMixerUI();
+
+function toggleTrack(id){
+  trackStates[id].on = !trackStates[id].on;
+  const tog = document.getElementById('tog-'+id);
+  const card = document.getElementById('track-'+id);
+  tog.classList.toggle('on', trackStates[id].on);
+  card.classList.toggle('on', trackStates[id].on);
+  if(isPlaying){
+    if(trackStates[id].on) startTrack(id);
+    else stopTrack(id);
+  }
+}
+
+function ensureAudio(){
+  if(!audioCtx){
+    audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = parseFloat(document.getElementById('master-vol').value);
+    masterGain.connect(audioCtx.destination);
+  }
+  if(audioCtx.state==='suspended') audioCtx.resume();
+}
+
+function createNoiseBuffer(t){
+  const buf = audioCtx.createBuffer(1, audioCtx.sampleRate*2, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf; src.loop = true;
+  const g = audioCtx.createGain();
+  g.gain.value = trackStates[t.id].vol;
+  if(t.ftype){
+    const f = audioCtx.createBiquadFilter();
+    f.type = t.ftype;
+    if(t.freq) f.frequency.value = t.freq;
+    if(t.ftype==='bandpass') f.Q.value = t.id==='fire'?0.5:2;
+    src.connect(f); f.connect(g);
+  } else { src.connect(g); }
+  g.connect(masterGain);
+  src.start();
+  return { source:src, gain:g };
+}
+
+function createToneNode(t){
+  const osc = audioCtx.createOscillator();
+  osc.frequency.value = t.freq;
+  osc.type = 'sine';
+  const g = audioCtx.createGain();
+  g.gain.value = trackStates[t.id].vol * 0.15;
+  if(t.id==='binaural'){
+    const osc2 = audioCtx.createOscillator();
+    osc2.frequency.value = t.freq + 6;
+    osc2.type = 'sine';
+    const merger = audioCtx.createChannelMerger(2);
+    const g2 = audioCtx.createGain(); g2.gain.value = g.gain.value;
+    osc.connect(merger,0,0); osc2.connect(merger,0,1);
+    merger.connect(masterGain);
+    osc.start(); osc2.start();
+    return { source:osc, source2:osc2, gain:g };
+  }
+  osc.connect(g); g.connect(masterGain);
+  osc.start();
+  return { source:osc, gain:g };
+}
+
+function startTrack(id){
+  const t = TRACKS.find(x=>x.id===id);
+  if(!t) return;
+  if(trackNodes[id]) return;
+  const node = t.noise ? createNoiseBuffer(t) : createToneNode(t);
+  trackNodes[id] = node;
+}
+
+function stopTrack(id){
+  if(!trackNodes[id]) return;
+  try{
+    trackNodes[id].source.stop();
+    if(trackNodes[id].source2) trackNodes[id].source2.stop();
+  }catch(e){}
+  trackNodes[id] = null;
+}
+
+function togglePlay(){
+  ensureAudio();
+  isPlaying = !isPlaying;
+  const btn = document.getElementById('play-btn');
+  const lbl = document.getElementById('play-label');
+  const vis = document.getElementById('vis-bar');
+  if(isPlaying){
+    TRACKS.forEach(t=>{ if(trackStates[t.id].on) startTrack(t.id); });
+    lbl.textContent = 'Durdur';
+    vis.classList.remove('paused');
+    btn.classList.add('playing');
+  } else {
+    TRACKS.forEach(t=>stopTrack(t.id));
+    lbl.textContent = 'Çalmaya Başla';
+    vis.classList.add('paused');
+    btn.classList.remove('playing');
+  }
+}
+
+/* ══════════════════════════════════════
+   NEFES ODASI
+══════════════════════════════════════ */
+const TECHS = {
+  '478': { name:'4-7-8', steps:[{l:'Nefes Al',d:4},{l:'Tut',d:7},{l:'Yavaşça Ver',d:8}] },
+  'box': { name:'Box Breathing', steps:[{l:'Nefes Al',d:4},{l:'Tut',d:4},{l:'Ver',d:4},{l:'Tut',d:4}] },
+  'calm': { name:'Sakinleşme', steps:[{l:'Nefes Al',d:4},{l:'Ver',d:6}] },
+};
+let bTech = '478', bRunning = false, bTimer = null, bCycles = 0, bStep = 0, bCount = 0;
+let bStepTimer = null;
+
+function setTech(id, el){
+  if(bRunning) stopBreathe();
+  bTech = id;
+  document.querySelectorAll('.tech-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('b-phase').textContent = '—';
+  document.getElementById('b-counter').textContent = '—';
+  document.getElementById('b-cycle-info').textContent = '';
+  bCycles = 0; bStep = 0;
+}
+
+function toggleBreathe(){
+  if(bRunning) stopBreathe(); else startBreathe();
+}
+
+function startBreathe(){
+  bRunning = true;
+  document.getElementById('b-btn').textContent = 'Durdur';
+  bStep = 0; bCycles = 0;
+  runStep();
+}
+
+function runStep(){
+  if(!bRunning) return;
+  const steps = TECHS[bTech].steps;
+  const step = steps[bStep];
+  const phase = document.getElementById('b-phase');
+  const counter = document.getElementById('b-counter');
+  const core = document.getElementById('b-core');
+  const rings = document.querySelectorAll('.b-ring');
+
+  phase.style.opacity='0';
+  setTimeout(()=>{ phase.textContent=step.l; phase.style.opacity='1'; },300);
+
+  const isIn = step.l.includes('Al');
+  const isOut = step.l.includes('Ver');
+  if(isIn){
+    core.style.transform='scale(1.3)';
+    core.style.boxShadow='0 0 80px rgba(184,169,201,0.35)';
+    rings.forEach((r,i)=>r.style.transform=`scale(${1+0.08*(i+1)})`);
+  } else if(isOut){
+    core.style.transform='scale(0.85)';
+    core.style.boxShadow='0 0 20px rgba(184,169,201,0.08)';
+    rings.forEach(r=>r.style.transform='scale(1)');
+  } else {
+    core.style.transform='scale(1.15)';
+  }
+
+  let c = step.d;
+  counter.textContent = c;
+  bStepTimer = setInterval(()=>{
+    c--;
+    counter.textContent = c;
+    if(c<=0){
+      clearInterval(bStepTimer);
+      bStep = (bStep+1) % steps.length;
+      if(bStep===0){
+        bCycles++;
+        document.getElementById('b-cycle-info').textContent = `${bCycles}. döngü tamamlandı`;
+      }
+      runStep();
+    }
+  },1000);
+}
+
+function stopBreathe(){
+  bRunning = false;
+  clearInterval(bStepTimer);
+  document.getElementById('b-btn').textContent = 'Başla';
+  document.getElementById('b-phase').textContent = '—';
+  document.getElementById('b-counter').textContent = '—';
+  const core = document.getElementById('b-core');
+  core.style.transform='scale(1)';
+  core.style.boxShadow='0 0 50px rgba(184,169,201,0.15)';
+  document.querySelectorAll('.b-ring').forEach(r=>r.style.transform='scale(1)');
+}
+
+/* ══════════════════════════════════════
+   UYKU RUTİNİ
+══════════════════════════════════════ */
+let selectedMood = null;
+const ROUTINES = {
+  stres: [
+    {title:'Telefonu Kapat',  desc:'Bildirimleri kapat, telefonu başka odaya bırak.',   dur:'Şimdi'},
+    {title:'4-7-8 Nefes',    desc:'3 döngü yaparak kortizol seviyeni düşür.',          dur:'~2 dk'},
+    {title:'Vücut Taraması', desc:'Ayak parmaklarından başa kadar her kasını gevşet.', dur:'~5 dk'},
+    {title:'432 Hz Aç',      desc:'Ses atölyesinden yağmur + 432 Hz kombinasyonunu başlat.', dur:'Uyuyana dek'},
+    {title:'Kalem ve Kağıt', desc:'Yarın yapılacaklar listeni 3 maddeyle sınırla, zihnini boşalt.', dur:'~3 dk'},
+  ],
+  yorgun: [
+    {title:'Işıkları Kıs',   desc:'Tüm ışıkları %30\'a düşür veya kapat.',             dur:'Şimdi'},
+    {title:'Sıcak Duş',      desc:'Vücut sıcaklığının düşmesi uyku sinyali gönderir.', dur:'~10 dk'},
+    {title:'Okyanus Sesi',   desc:'Ses atölyesinden okyanus + 528 Hz aç.',             dur:'Uyuyana dek'},
+    {title:'Rüya Günlüğü',  desc:'Yarın rüyanı kaydetmek için hazır ol.',              dur:'1 dk'},
+  ],
+  kaygili: [
+    {title:'Zemin Egzersizi','desc':'5 gördüğün, 4 dokunduğun, 3 duyduğun şeyi say.',  dur:'~3 dk'},
+    {title:'Box Breathing',  desc:'Nefes Odası\'ndan Box Breathing tekniğini seç.',    dur:'~5 dk'},
+    {title:'Endişe Kutusu',  desc:'Kaygılarını yaz, kağıdı katlayıp çekmeceye koy.',  dur:'~2 dk'},
+    {title:'Binaural Beat',  desc:'Ses atölyesinden binaural + rüzgar sesini aç.',     dur:'Uyuyana dek'},
+  ],
+  sakin: [
+    {title:'Nefes Takviyesi',desc:'Sakinleşme tekniğiyle zihni daha da yumuşat.',      dur:'~3 dk'},
+    {title:'Tibetan Bowl',   desc:'Ses atölyesinden Tibetan Bowl\'u aç.',              dur:'~5 dk'},
+    {title:'Rüya Günlüğü',  desc:'Bu gece nasıl hissettiklerini kısaca kaydet.',       dur:'~2 dk'},
+    {title:'Gece Ormanı',   desc:'396 Hz ile doğanın koynunda süzül.',                 dur:'Uyuyana dek'},
+  ],
+  enerjik: [
+    {title:'Yoğun Egzersiz Yok', desc:'Son 2 saatte egzersizi bırak, enerjiyi doğal yatıştır.', dur:'—'},
+    {title:'Progressive Relax',  desc:'Her kas grubunu sıkıp bırakarak enerjiyi boşalt.', dur:'~7 dk'},
+    {title:'Oda Sıcaklığı',     desc:'18-19°C ideal — varsa termostatı ayarla.',          dur:'Şimdi'},
+    {title:'432 Hz Başlat',     desc:'Yavaş ritim için yağmur + 432 Hz kombinasyonu.',    dur:'Uyuyana dek'},
+  ],
+  kasvetli: [
+    {title:'Küçük Işık',    desc:'Küçük bir amber ışık yak, karanlığı yumuşat.',       dur:'Şimdi'},
+    {title:'Şükran Listesi',desc:'Bu gün 3 küçük iyi şeyi düşün ve yaz.',             dur:'~2 dk'},
+    {title:'Sakinleşme',    desc:'Nefes Odası\'ndan Sakinleşme tekniğini seç.',        dur:'~4 dk'},
+    {title:'Ateş Sesi',     desc:'Ses atölyesinden ateş + 528 Hz kombinasyonunu aç.', dur:'Uyuyana dek'},
+  ],
+};
+
+function pickMood(m, el){
+  selectedMood = m;
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function buildRoutine(){
+  if(!selectedMood) return;
+  const steps = ROUTINES[selectedMood];
+  const container = document.getElementById('routine-cards');
+  container.innerHTML = '';
+  steps.forEach((s,i)=>{
+    const d = document.createElement('div');
+    d.className = 'routine-card';
+    d.style.animationDelay = (i*0.1)+'s';
+    d.innerHTML = `<div class="routine-card-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="routine-card-body"><h4>${s.title}</h4><p>${s.desc}</p></div>
+      <div class="routine-card-dur">${s.dur}</div>`;
+    container.appendChild(d);
+  });
+  document.getElementById('rstep-0').classList.remove('active');
+  document.getElementById('rstep-1').classList.add('active');
+}
+
+function resetRoutine(){
+  selectedMood = null;
+  document.querySelectorAll('.mood-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('rstep-1').classList.remove('active');
+  document.getElementById('rstep-0').classList.add('active');
+}
+
+/* ══════════════════════════════════════
+   RÜYA GÜNLÜĞÜ — localStorage
+══════════════════════════════════════ */
+let jQuality = 0;
+let jTags = [];
+
+function setQuality(v){
+  jQuality = v;
+  document.querySelectorAll('.sq-star').forEach(s=>{
+    s.classList.toggle('lit', parseInt(s.dataset.v)<=v);
+  });
+}
+
+function toggleTag(el){
+  el.classList.toggle('active');
+  const t = el.dataset.tag;
+  if(jTags.includes(t)) jTags = jTags.filter(x=>x!==t);
+  else jTags.push(t);
+}
+
+function saveEntry(){
+  const txt = document.getElementById('j-text').value.trim();
+  if(!txt) return;
+  const entries = getEntries();
+  const entry = {
+    id: Date.now(),
+    date: new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'}),
+    text: txt,
+    tags: [...jTags],
+    quality: jQuality
+  };
+  entries.unshift(entry);
+  localStorage.setItem('duse-journal', JSON.stringify(entries));
+  document.getElementById('j-text').value = '';
+  jTags = []; jQuality = 0;
+  document.querySelectorAll('.tag-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.sq-star').forEach(s=>s.classList.remove('lit'));
+  renderEntries();
+}
+
+function getEntries(){
+  try { return JSON.parse(localStorage.getItem('duse-journal')||'[]'); } catch(e){ return []; }
+}
+
+function renderEntries(){
+  const list = document.getElementById('entry-list');
+  const entries = getEntries();
+  if(!entries.length){ list.innerHTML='<div class="no-entries">Henüz giriş yok…</div>'; return; }
+  list.innerHTML = entries.slice(0,8).map(e=>`
+    <div class="entry-card">
+      <div class="entry-card-date">${e.date}</div>
+      <div class="entry-card-preview">${e.text.slice(0,60)}${e.text.length>60?'…':''}</div>
+      ${e.quality?`<div class="entry-card-stars">${'☽'.repeat(e.quality)}</div>`:''}
+    </div>
+  `).join('');
+}
+
+// Init journal
+document.getElementById('j-date').textContent = new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+renderEntries();
+
+/* ══════════════════════════════════════
+   UYKU TAHMİNİ
+══════════════════════════════════════ */
+function calcForecast(){
+  const sleepVal = document.getElementById('sleep-time').value;
+  const wakeVal  = document.getElementById('wake-time').value;
+  if(!sleepVal||!wakeVal) return;
+
+  const [sh,sm] = sleepVal.split(':').map(Number);
+  const [wh,wm] = wakeVal.split(':').map(Number);
+  let sleepMins = sh*60+sm;
+  let wakeMins  = wh*60+wm;
+  if(wakeMins <= sleepMins) wakeMins += 24*60;
+  const totalMins = wakeMins - sleepMins - 14; // ~14 min to fall asleep
+  const cycles = Math.floor(totalMins / 90);
+  const leftover = totalMins % 90;
+
+  // Score
+  let score = Math.min(100, Math.round((cycles/5)*80 + (leftover<20?20:leftover<45?10:0)));
+  const grade = score>=85?'Mükemmel':score>=65?'İyi':score>=45?'Orta':'Yetersiz';
+
+  // Best wake times
+  const bestCycles = [];
+  for(let c=Math.max(1,cycles-1);c<=cycles+1;c++){
+    const wMin = (sleepMins + 14 + c*90) % (24*60);
+    const h = Math.floor(wMin/60).toString().padStart(2,'0');
+    const m = (wMin%60).toString().padStart(2,'0');
+    bestCycles.push({time:`${h}:${m}`,c,best:c===cycles});
+  }
+
+  // Tips
+  const tips = {
+    Mükemmel: 'Harika! Uyku döngüleriniz neredeyse mükemmel hizalanmış. Bu düzeni korumaya çalışın.',
+    İyi: 'İyi bir uyku profili. Kalkış saatini en yakın önerilen saate çekerseniz daha dinlenmiş uyanırsınız.',
+    Orta: 'Döngüleriniz tam oturmuyor. 15-20 dakika erken ya da geç yatarak daha iyi bir hizalama yakalayabilirsiniz.',
+    Yetersiz: 'Uyku süreniz yetersiz görünüyor. En az 5 tam döngü (7.5 saat) hedefleyin.',
+  };
+
+  document.getElementById('fc-score').textContent = score;
+  document.getElementById('fc-grade').textContent = grade;
+  document.getElementById('fc-tip').textContent = tips[grade];
+
+  const bars = [
+    {l:'Döngü Sayısı', v: Math.min(100,cycles/5*100) },
+    {l:'Süre Kalitesi', v: Math.min(100,(totalMins/480)*100) },
+    {l:'Hizalama',     v: leftover<20?100:leftover<40?70:40 },
+  ];
+  document.getElementById('fc-bars').innerHTML = bars.map(b=>`
+    <div class="f-bar-row">
+      <span class="f-bar-label">${b.l}</span>
+      <div class="f-bar-track"><div class="f-bar-fill" style="width:0%" data-w="${b.v.toFixed(0)}"></div></div>
+      <span>${b.v.toFixed(0)}%</span>
+    </div>
+  `).join('');
+
+  document.getElementById('fc-cycles').innerHTML = bestCycles.map(c=>`
+    <div class="cycle-pill${c.best?' best':''}">${c.time} <span style="opacity:0.5">(${c.c} döngü)</span></div>
+  `).join('');
+
+  const res = document.getElementById('forecast-result');
+  res.style.display = 'block';
+  setTimeout(()=>{
+    document.querySelectorAll('.f-bar-fill').forEach(f=>{
+      f.style.width = f.dataset.w+'%';
+    });
+  },100);
+}
+</script>
+</body>
+</html>
